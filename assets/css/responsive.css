@@ -1,0 +1,193 @@
+/**
+ * CLOUD-TALLY: Smart Accounting. Simple Business.
+ * Responsive Layout & Print Media Stylesheet
+ */
+
+/* ========================================================
+   RESPONSIVE DESIGN BREAKPOINTS
+   ======================================================== */
+
+@media (max-width: 1200px) {
+    .metrics-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+@media (max-width: 992px) {
+    .hero-title {
+        font-size: 2.75rem;
+    }
+    
+    .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .benefits-wrapper {
+        grid-template-columns: 1fr;
+        gap: 36px;
+    }
+    
+    .steps-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .charts-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .footer-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 30px;
+    }
+    
+    .mock-metrics {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    /* Dashboard Sidebar Collapsible for Mobile */
+    .dashboard-sidebar {
+        position: fixed;
+        left: -280px;
+        top: 0;
+        bottom: 0;
+        transition: left 0.3s ease;
+        z-index: 2000;
+        box-shadow: 0 0 25px rgba(0,0,0,0.3);
+    }
+
+    .dashboard-sidebar.show {
+        left: 0;
+    }
+
+    .topbar-toggle {
+        display: inline-block;
+    }
+
+    .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (max-width: 768px) {
+    .nav-toggle {
+        display: block;
+    }
+
+    .nav-links {
+        display: none;
+        position: absolute;
+        top: 76px;
+        left: 0;
+        width: 100%;
+        background-color: #FFFFFF;
+        flex-direction: column;
+        padding: 24px;
+        border-bottom: 1px solid var(--border);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        gap: 16px;
+        text-align: left;
+    }
+
+    .nav-links.show {
+        display: flex;
+    }
+
+    .hero-title {
+        font-size: 2.2rem;
+    }
+
+    .features-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .metrics-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-content {
+        padding: 20px 16px;
+    }
+
+    .dashboard-topbar {
+        padding: 0 16px;
+    }
+
+    .invoice-view-wrapper {
+        padding: 24px 16px;
+    }
+
+    .invoice-top-header {
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .invoice-meta-group {
+        text-align: left;
+    }
+
+    .invoice-bill-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .footer-bottom {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+    }
+}
+
+/* ========================================================
+   PRINT STYLESHEET FOR PROFESSIONAL INVOICES & REPORTS
+   ======================================================== */
+@media print {
+    /* Hide all non-printable elements */
+    .dashboard-sidebar,
+    .dashboard-topbar,
+    .navbar,
+    .footer,
+    .page-actions,
+    .btn,
+    .btn-print-hide,
+    .quick-actions-bar,
+    .alert,
+    .modal-overlay {
+        display: none !important;
+    }
+
+    body, .dashboard-layout, .dashboard-main, .dashboard-content {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        min-height: auto !important;
+    }
+
+    .invoice-view-wrapper {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+    }
+
+    .table-custom th {
+        background-color: #F1F5F3 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .invoice-bank-card {
+        background-color: #E8F5EE !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    @page {
+        margin: 1.5cm;
+        size: auto;
+    }
+}

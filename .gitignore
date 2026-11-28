@@ -1,0 +1,25 @@
+# OS & System Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editor Settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment & Local Overrides
+.env
+.env.*
+config/config.local.php
+
+# Logs & Temporary Files
+*.log
+*.tmp
+*.bak
+*.cache
+
+# Dependencies
+/vendor/
+/node_modules/

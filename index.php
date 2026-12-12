@@ -1,358 +1,266 @@
 <?php
 /**
  * CLOUD-TALLY: Smart Accounting. Simple Business.
- * Public Commercial SaaS Landing Page
+ * Banking & Cash Management Dashboard
  */
-require_once __DIR__ . '/config/config.php';
-require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/../includes/auth_guard.php';
 
-$page_title = 'Cloud-Tally – Smart Accounting. Simple Business.';
-require_once __DIR__ . '/includes/header.php';
+require_login();
+$company = get_active_company($pdo);
+$company_id = $company['id'];
+$sym = $company['currency_symbol'] ?? '₹';
+
+// Fetch all bank accounts
+$stmt = $pdo->prepare("
+    SELECT b.*, l.name as ledger_name
+    FROM bank_accounts b
+    LEFT JOIN ledgers l ON b.ledger_id = l.id
+    WHERE b.company_id = ?
+    ORDER BY b.account_type ASC, b.bank_name ASC
+");
+$stmt->execute([$company_id]);
+$accounts = $stmt->fetchAll();
+
+// Calculate totals
+$total_liquid = 0;
+$total_bank = 0;
+$total_cash = 0;
+
+foreach ($accounts as $acc) {
+    if ($acc['status'] === 'active') {
+        $bal = (float)$acc['current_balance'];
+        $total_liquid += $bal;
+        if ($acc['account_type'] === 'cash') {
+            $total_cash += $bal;
+        } else {
+            $total_bank += $bal;
+        }
+    }
+}
+
+// Fetch recent Contra fund transfers and bank payments
+$stmtRecent = $pdo->prepare("
+    SELECT je.id, je.voucher_type, je.voucher_number, je.entry_date, je.reference_no, je.narration, je.total_debit as amount
+    FROM journal_entries je
+    WHERE je.company_id = ? AND je.voucher_type IN ('contra', 'payment', 'receipt')
+    ORDER BY je.entry_date DESC, je.id DESC
+    LIMIT 10
+");
+$stmtRecent->execute([$company_id]);
+$recent_txns = $stmtRecent->fetchAll();
+
+$page_title = 'Banking & Cash Registers';
 ?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= e($page_title) ?> | <?= APP_NAME ?></title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/dashboard.css">
+    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/responsive.css">
+</head>
+<body>
 
-<!-- Hero Section -->
-<section class="hero-section">
-    <div class="container">
-        <div class="hero-content">
-            <div class="hero-pill">
-                <i class="fa-solid fa-cloud"></i>
-                <span>Enterprise Cloud Accounting Platform</span>
-            </div>
-            
-            <h1 class="hero-title">
-                Manage Your Business Finances Smarter with <span class="text-gradient">Cloud-Tally</span>
-            </h1>
-            
-            <p class="hero-desc">
-                The all-in-one cloud accounting SaaS engineered for modern businesses. From double-entry ledger bookkeeping, GST sales invoicing, and purchase bills to real-time inventory and automated Balance Sheet &amp; P&amp;L reporting.
-            </p>
-            
-            <div class="hero-cta">
-                <a href="<?= BASE_URL ?>auth/register.php" class="btn btn-primary btn-lg">
-                    <i class="fa-solid fa-rocket"></i> Get Started Free
-                </a>
-                <a href="<?= BASE_URL ?>auth/login.php" class="btn btn-outline btn-lg">
-                    <i class="fa-solid fa-right-to-bracket"></i> Live Demo Portal
-                </a>
-                <a href="<?= BASE_URL ?>database/install.php" class="btn btn-outline-primary btn-lg">
-                    <i class="fa-solid fa-database"></i> 1-Click Installer
-                </a>
-            </div>
-            
-            <div class="hero-trust">
-                <span><i class="fa-solid fa-circle-check"></i> GST Compliant</span>
-                <span><i class="fa-solid fa-circle-check"></i> Multi-Company Ready</span>
-                <span><i class="fa-solid fa-circle-check"></i> Double-Entry Precision</span>
-                <span><i class="fa-solid fa-circle-check"></i> Instant Financial Reports</span>
-            </div>
-        </div>
+<div class="dashboard-layout">
+    <?php require_once __DIR__ . '/../includes/sidebar.php'; ?>
 
-        <!-- Dashboard Mockup Preview -->
-        <div class="hero-preview">
-            <div class="preview-wrapper">
-                <div class="preview-browser-bar">
-                    <div class="browser-dots">
-                        <span class="browser-dot red"></span>
-                        <span class="browser-dot yellow"></span>
-                        <span class="browser-dot green"></span>
-                    </div>
-                    <div class="browser-url">
-                        <i class="fa-solid fa-lock" style="color: #10B981; font-size: 11px;"></i>
-                        <span>https://app.cloudtally.com/dashboard/apex-infotech</span>
-                    </div>
-                    <span class="badge bg-primary" style="font-size: 11px; padding: 4px 8px;">Live Preview</span>
+    <div class="dashboard-main">
+        <?php require_once __DIR__ . '/../includes/navbar.php'; ?>
+
+        <div class="dashboard-content">
+            <?php display_flash(); ?>
+
+            <div class="page-header">
+                <div class="page-title-box">
+                    <h1>Banking &amp; Cash Accounts</h1>
+                    <p>Corporate bank accounts, petty cash registers, and fund transfers</p>
                 </div>
-                
-                <div class="preview-body">
-                    <!-- KPI Cards Preview -->
-                    <div class="mock-metrics">
-                        <div class="mock-card">
-                            <div class="card-label">Total Revenue</div>
-                            <div class="card-value">₹ 2,92,640.00</div>
-                            <div class="card-trend up"><i class="fa-solid fa-arrow-up"></i> +18.4% this month</div>
+                <div class="page-actions">
+                    <a href="<?= BASE_URL ?>banking/transactions.php" class="btn btn-outline btn-sm">
+                        <i class="fa-solid fa-arrows-turn-to-dots"></i> Transfer Funds (Contra)
+                    </a>
+                    <a href="<?= BASE_URL ?>banking/account_create.php" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-plus"></i> Add Account / Register
+                    </a>
+                </div>
+            </div>
+
+            <!-- KPI Metric Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <span class="stat-label">Total Liquid Capital</span>
+                            <div class="stat-icon icon-success"><i class="fa-solid fa-vault"></i></div>
                         </div>
-                        <div class="mock-card">
-                            <div class="card-label">Purchase Expenses</div>
-                            <div class="card-value">₹ 1,59,300.00</div>
-                            <div class="card-trend"><i class="fa-solid fa-receipt"></i> 100% Tax Deductible</div>
+                        <div class="stat-value text-success"><?= format_currency($total_liquid, $sym) ?></div>
+                        <div class="stat-subtext">Cumulative Bank &amp; Cash reserves</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <span class="stat-label">Bank Accounts Total</span>
+                            <div class="stat-icon icon-primary"><i class="fa-solid fa-building-columns"></i></div>
                         </div>
-                        <div class="mock-card">
-                            <div class="card-label">Net Operating Profit</div>
-                            <div class="card-value" style="color: #10B981;">₹ 91,340.00</div>
-                            <div class="card-trend up"><i class="fa-solid fa-chart-line"></i> 31.2% Margin</div>
+                        <div class="stat-value text-primary"><?= format_currency($total_bank, $sym) ?></div>
+                        <div class="stat-subtext">Commercial bank balance</div>
+                    </div>
+                </div>
+
+                <div class="col-sm-6 col-xl-4">
+                    <div class="stat-card">
+                        <div class="stat-card-header">
+                            <span class="stat-label">Cash-in-Hand Total</span>
+                            <div class="stat-icon icon-warning"><i class="fa-solid fa-money-bill-wave"></i></div>
                         </div>
-                        <div class="mock-card">
-                            <div class="card-label">Bank &amp; Cash Balance</div>
-                            <div class="card-value" style="color: #2563EB;">₹ 5,11,330.00</div>
-                            <div class="card-trend"><i class="fa-solid fa-building-columns"></i> Reconciled</div>
+                        <div class="stat-value text-warning"><?= format_currency($total_cash, $sym) ?></div>
+                        <div class="stat-subtext">Petty cash &amp; physical drawers</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bank Accounts Cards Grid -->
+            <h3 class="mb-3 fw-bold" style="font-size: 17px; color: #1E293B;">
+                <i class="fa-solid fa-wallet text-primary me-2"></i> Active Accounts &amp; Registers
+            </h3>
+
+            <div class="row g-3 mb-4">
+                <?php if (empty($accounts)): ?>
+                    <div class="col-12">
+                        <div class="chart-card p-5 text-center text-muted">
+                            <i class="fa-solid fa-building-columns fa-3x mb-3 text-secondary opacity-50"></i>
+                            <p>No bank or cash accounts configured yet.</p>
+                            <a href="<?= BASE_URL ?>banking/account_create.php" class="btn btn-primary btn-sm">Add First Bank Account</a>
                         </div>
                     </div>
+                <?php else: ?>
+                    <?php foreach ($accounts as $acc): ?>
+                        <div class="col-md-6 col-xl-4">
+                            <div class="chart-card h-100 d-flex flex-column justify-content-between p-4">
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-start mb-3">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="stat-icon <?= $acc['account_type'] === 'cash' ? 'icon-warning' : 'icon-primary' ?>" style="width: 42px; height: 42px; border-radius: 10px; font-size: 16px;">
+                                                <i class="fa-solid <?= $acc['account_type'] === 'cash' ? 'fa-money-bill-1-wave' : 'fa-building-columns' ?>"></i>
+                                            </div>
+                                            <div>
+                                                <h4 class="mb-0 fw-bold fs-6 text-dark"><?= e($acc['bank_name']) ?></h4>
+                                                <span class="badge bg-light text-secondary border text-uppercase" style="font-size: 10px; letter-spacing: 0.5px;">
+                                                    <?= e($acc['account_type']) ?>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <span class="badge <?= $acc['status'] === 'active' ? 'bg-success-subtle text-success' : 'bg-secondary' ?>">
+                                            <?= ucfirst($acc['status']) ?>
+                                        </span>
+                                    </div>
 
-                    <!-- Charts & Recent Activity Preview -->
-                    <div class="mock-charts-row">
-                        <div class="mock-chart-card">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <strong style="font-size: 14px; color: #0F172A;"><i class="fa-solid fa-chart-simple text-primary me-2"></i> Cash Flow: Sales vs Purchases</strong>
-                                <span class="badge bg-light text-secondary border">Last 6 Months</span>
+                                    <div class="mb-3 py-2 border-top border-bottom" style="font-size: 13px; color: #64748B;">
+                                        <div class="d-flex justify-content-between py-1">
+                                            <span>Account Holder:</span>
+                                            <strong class="text-dark"><?= e($acc['account_holder']) ?></strong>
+                                        </div>
+                                        <div class="d-flex justify-content-between py-1">
+                                            <span>A/C Number:</span>
+                                            <code class="text-dark"><?= e($acc['account_number']) ?></code>
+                                        </div>
+                                        <?php if ($acc['ifsc_code']): ?>
+                                            <div class="d-flex justify-content-between py-1">
+                                                <span>IFSC / Branch:</span>
+                                                <span><?= e($acc['ifsc_code']) ?> &bull; <?= e($acc['branch'] ?: 'Main') ?></span>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-baseline mb-3">
+                                        <span class="small text-muted">Current Ledger Balance</span>
+                                        <span class="fs-4 fw-bold <?= (float)$acc['current_balance'] >= 0 ? 'text-primary' : 'text-danger' ?>">
+                                            <?= format_currency($acc['current_balance'], $sym) ?>
+                                        </span>
+                                    </div>
+
+                                    <div class="d-flex gap-2">
+                                        <a href="<?= BASE_URL ?>banking/transactions.php?from_id=<?= $acc['id'] ?>" class="btn btn-outline btn-sm w-100">
+                                            <i class="fa-solid fa-arrow-right-arrow-left me-1"></i> Transfer
+                                        </a>
+                                        <a href="<?= BASE_URL ?>accounting/index.php" class="btn btn-outline btn-sm" title="View Ledger Book">
+                                            <i class="fa-solid fa-book-journal-whills"></i>
+                                        </a>
+                                    </div>
+                                </div>
                             </div>
-                            <div style="height: 140px; display: flex; align-items: flex-end; gap: 20px; padding: 10px 0;">
-                                <div style="flex:1; text-align:center;">
-                                    <div style="background:#2563EB; height:75px; border-radius:4px 4px 0 0; margin-bottom:4px;"></div>
-                                    <span style="font-size:11px; color:#64748B;">Oct</span>
-                                </div>
-                                <div style="flex:1; text-align:center;">
-                                    <div style="background:#2563EB; height:90px; border-radius:4px 4px 0 0; margin-bottom:4px;"></div>
-                                    <span style="font-size:11px; color:#64748B;">Nov</span>
-                                </div>
-                                <div style="flex:1; text-align:center;">
-                                    <div style="background:#2563EB; height:110px; border-radius:4px 4px 0 0; margin-bottom:4px;"></div>
-                                    <span style="font-size:11px; color:#64748B;">Dec</span>
-                                </div>
-                                <div style="flex:1; text-align:center;">
-                                    <div style="background:#2563EB; height:130px; border-radius:4px 4px 0 0; margin-bottom:4px;"></div>
-                                    <span style="font-size:11px; color:#64748B;">Jan</span>
-                                </div>
-                                <div style="flex:1; text-align:center;">
-                                    <div style="background:#2563EB; height:140px; border-radius:4px 4px 0 0; margin-bottom:4px;"></div>
-                                    <span style="font-size:11px; color:#64748B;">Feb</span>
-                                </div>
-                            </div>
                         </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </div>
 
-                        <div class="mock-chart-card">
-                            <strong style="font-size: 14px; color: #0F172A; display:block; margin-bottom: 12px;"><i class="fa-solid fa-clock-rotate-left text-info me-2"></i> Recent Invoices</strong>
-                            <div style="font-size: 12px; line-height: 1.8;">
-                                <div class="d-flex justify-content-between border-bottom py-1">
-                                    <span>INV-2026-001</span>
-                                    <span class="badge bg-success">₹ 1,00,300</span>
-                                </div>
-                                <div class="d-flex justify-content-between border-bottom py-1">
-                                    <span>INV-2026-002</span>
-                                    <span class="badge bg-success">₹ 1,39,240</span>
-                                </div>
-                                <div class="d-flex justify-content-between py-1">
-                                    <span>INV-2026-003</span>
-                                    <span class="badge bg-danger">₹ 53,100 Due</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+            <!-- Recent Banking Activity -->
+            <div class="chart-card">
+                <div class="chart-card-header d-flex justify-content-between align-items-center">
+                    <h3><i class="fa-solid fa-receipt text-primary me-2"></i> Recent Treasury &amp; Banking Activity</h3>
+                    <a href="<?= BASE_URL ?>accounting/journal.php" class="btn btn-outline btn-sm">Full Day Book</a>
+                </div>
+                <div class="table-responsive">
+                    <table class="table-custom">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Voucher #</th>
+                                <th>Type</th>
+                                <th>Narration</th>
+                                <th>Reference</th>
+                                <th style="text-align: right;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (empty($recent_txns)): ?>
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">No treasury entries logged yet.</td>
+                                </tr>
+                            <?php else: ?>
+                                <?php foreach ($recent_txns as $tx): ?>
+                                    <tr>
+                                        <td><?= format_date($tx['entry_date']) ?></td>
+                                        <td><strong class="text-primary"><?= e($tx['voucher_number']) ?></strong></td>
+                                        <td>
+                                            <?php if ($tx['voucher_type'] === 'contra'): ?>
+                                                <span class="badge bg-purple-subtle text-primary border"><i class="fa-solid fa-arrows-turn-to-dots me-1"></i> CONTRA</span>
+                                            <?php elseif ($tx['voucher_type'] === 'receipt'): ?>
+                                                <span class="badge bg-success-subtle text-success border"><i class="fa-solid fa-arrow-down me-1"></i> RECEIPT</span>
+                                            <?php else: ?>
+                                                <span class="badge bg-danger-subtle text-danger border"><i class="fa-solid fa-arrow-up me-1"></i> PAYMENT</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td><?= e($tx['narration']) ?></td>
+                                        <td><code><?= e($tx['reference_no'] ?: '—') ?></code></td>
+                                        <td style="text-align: right;" class="fw-bold"><?= format_currency($tx['amount'], $sym) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
                 </div>
             </div>
+
         </div>
     </div>
-</section>
+</div>
 
-<!-- Features Section -->
-<section class="section section-light" id="features">
-    <div class="container">
-        <div class="section-header">
-            <span class="section-tag">Enterprise Accounting Engine</span>
-            <h2 class="section-title">Built for Modern Businesses, Accountants &amp; Enterprises</h2>
-            <p class="section-subtitle">Everything required to maintain audit-grade books, track inventory, file taxes, and stay on top of your cash flow.</p>
-        </div>
-
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon"><i class="fa-solid fa-book-journal-whills"></i></div>
-                <h3>Double-Entry General Ledger</h3>
-                <p>Complete chart of accounts with standard accounting groups, ledgers, and multi-line balanced journal entries.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon"><i class="fa-solid fa-file-invoice-dollar"></i></div>
-                <h3>GST Invoicing &amp; Billing</h3>
-                <p>Generate professional, tax-compliant sales invoices with live CGST, SGST, IGST calculations and printable PDFs.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon"><i class="fa-solid fa-cart-shopping"></i></div>
-                <h3>Purchases &amp; Vendor Management</h3>
-                <p>Record supplier purchase bills, claim Input Tax Credit (ITC), and manage accounts payable with payment logging.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
-                <h3>Real-Time Stock &amp; Inventory</h3>
-                <p>Track product quantities automatically on every sale or purchase with min-stock alert warnings and stock valuation.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon"><i class="fa-solid fa-building-columns"></i></div>
-                <h3>Banking &amp; Cash Management</h3>
-                <p>Monitor multi-bank accounts and petty cash, record contra fund transfers, and reconcile bank balances seamlessly.</p>
-            </div>
-
-            <div class="feature-card">
-                <div class="feature-icon"><i class="fa-solid fa-chart-pie"></i></div>
-                <h3>Financial Statements</h3>
-                <p>Instant automated Balance Sheets, Trading &amp; Profit &amp; Loss statements, Cash Flow, and Trial Balance reports.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Benefits Section -->
-<section class="section section-white" id="about">
-    <div class="container">
-        <div class="benefits-wrapper">
-            <div>
-                <span class="section-tag">Why Choose Cloud-Tally</span>
-                <h2 class="section-title">Say Goodbye to Complex Desktop Accounting</h2>
-                <p class="section-subtitle">Cloud-Tally combines the robust reliability of traditional desktop accounting software with the flexibility, collaboration, and modern elegance of cloud SaaS.</p>
-                
-                <div class="benefits-list">
-                    <div class="benefit-item">
-                        <div class="benefit-check"><i class="fa-solid fa-check"></i></div>
-                        <div>
-                            <h4>Multi-Company Architecture</h4>
-                            <p>Manage separate companies and distinct financial years under a single user account with instant switching.</p>
-                        </div>
-                    </div>
-
-                    <div class="benefit-item">
-                        <div class="benefit-check"><i class="fa-solid fa-check"></i></div>
-                        <div>
-                            <h4>Automated GST Returns Preparation</h4>
-                            <p>Instant summaries for GSTR-1 outward supplies, GSTR-2 inward purchases, and GSTR-3B net tax computation.</p>
-                        </div>
-                    </div>
-
-                    <div class="benefit-item">
-                        <div class="benefit-check"><i class="fa-solid fa-check"></i></div>
-                        <div>
-                            <h4>Role-Based Access Control</h4>
-                            <p>Grant tailored permissions to administrators, accountants, and staff members to protect sensitive business data.</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="benefit-visual-card">
-                <h3>Designed for Commercial Precision</h3>
-                <p>Experience lightning-fast accounting with zero latency, prepared PDO queries, and bank-grade data security.</p>
-                
-                <div class="stat-pills">
-                    <div class="stat-pill">
-                        <div class="num">100%</div>
-                        <div class="lbl">Mathematical Balance</div>
-                    </div>
-                    <div class="stat-pill">
-                        <div class="num">&lt; 0.1s</div>
-                        <div class="lbl">Report Computation</div>
-                    </div>
-                    <div class="stat-pill">
-                        <div class="num">GST Ready</div>
-                        <div class="lbl">HSN/SAC Compliant</div>
-                    </div>
-                    <div class="stat-pill">
-                        <div class="num">24/7</div>
-                        <div class="lbl">Secure Cloud Access</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- How It Works Section -->
-<section class="section section-light" id="how-it-works">
-    <div class="container">
-        <div class="section-header">
-            <span class="section-tag">Workflow</span>
-            <h2 class="section-title">Start Managing Accounts in 3 Simple Steps</h2>
-            <p class="section-subtitle">Get your business financials running in minutes with Cloud-Tally.</p>
-        </div>
-
-        <div class="steps-grid">
-            <div class="step-card">
-                <div class="step-num">1</div>
-                <h3>Create Company Profile</h3>
-                <p>Register your company name, GSTIN, bank details, and financial year start date to auto-configure standard chart of accounts.</p>
-            </div>
-
-            <div class="step-card">
-                <div class="step-num">2</div>
-                <h3>Issue Invoices &amp; Bills</h3>
-                <p>Add customers, suppliers, and inventory items. Generate GST invoices, log purchase bills, and record receipts.</p>
-            </div>
-
-            <div class="step-card">
-                <div class="step-num">3</div>
-                <h3>View Real-Time Statements</h3>
-                <p>Watch your Profit &amp; Loss statement, Balance Sheet, and GST summaries calculate automatically in real time.</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- FAQ Accordion -->
-<section class="section section-white" id="faq">
-    <div class="container">
-        <div class="section-header">
-            <span class="section-tag">Common Inquiries</span>
-            <h2 class="section-title">Frequently Asked Questions</h2>
-            <p class="section-subtitle">Answers to common questions regarding Cloud-Tally accounting features and setup.</p>
-        </div>
-
-        <div class="faq-list">
-            <div class="faq-item active">
-                <div class="faq-question">
-                    <span>Is Cloud-Tally compliant with GST regulations?</span>
-                    <i class="fa-solid fa-chevron-down"></i>
-                </div>
-                <div class="faq-answer">
-                    Yes! Cloud-Tally supports intra-state (CGST + SGST) and inter-state (IGST) tax calculations, HSN/SAC codes, and generates return-ready summaries for GSTR-1, GSTR-2, and GSTR-3B.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    <span>Can I manage multiple companies or branches?</span>
-                    <i class="fa-solid fa-chevron-down"></i>
-                </div>
-                <div class="faq-answer">
-                    Absolutely. Cloud-Tally features a native company switcher in the top navigation bar, allowing you to manage books, ledgers, invoices, and bank accounts for several business entities under one roof.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    <span>How does double-entry accounting work in Cloud-Tally?</span>
-                    <i class="fa-solid fa-chevron-down"></i>
-                </div>
-                <div class="faq-answer">
-                    Every transaction (Sales, Purchases, Payments, and Manual Journal Vouchers) automatically balances corresponding Debit and Credit ledgers. Your Trial Balance and Balance Sheet remain perfectly in sync at all times.
-                </div>
-            </div>
-
-            <div class="faq-item">
-                <div class="faq-question">
-                    <span>How do I run Cloud-Tally locally in XAMPP?</span>
-                    <i class="fa-solid fa-chevron-down"></i>
-                </div>
-                <div class="faq-answer">
-                    Simply place this folder inside your XAMPP <code>htdocs/</code> directory, start Apache and MySQL, and navigate to <code>http://localhost/cloud-tally/database/install.php</code> to run the 1-click database installer with pre-seeded demo records.
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Contact & Call to Action -->
-<section class="container" id="contact">
-    <div class="cta-section">
-        <h2>Experience Smart Accounting Today</h2>
-        <p>Join thousands of enterprises and small businesses managing their daily finances with Cloud-Tally.</p>
-        <div class="d-flex justify-content-center gap-3 flex-wrap">
-            <a href="<?= BASE_URL ?>auth/register.php" class="btn btn-dark btn-lg">
-                <i class="fa-solid fa-user-plus"></i> Create Free Account
-            </a>
-            <a href="<?= BASE_URL ?>auth/login.php" class="btn btn-outline btn-lg" style="background:white; color:var(--primary); font-weight:700;">
-                <i class="fa-solid fa-right-to-bracket"></i> Sign In to Demo
-            </a>
-        </div>
-    </div>
-</section>
-
-<?php require_once __DIR__ . '/includes/footer.php'; ?>
+<?php require_once __DIR__ . '/../includes/dashboard_footer.php'; ?>
+</body>
+</html>

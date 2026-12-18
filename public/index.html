@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud-Tally – Smart Accounting. Simple Business.</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/responsive.css">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-container">
+      <a href="/" class="navbar-brand">
+        <span class="brand-icon"><i class="fa-solid fa-calculator"></i></span>
+        <span>Cloud<span class="highlight">-Tally</span></span>
+        <span class="badge-tag">Firebase</span>
+      </a>
+      <ul class="nav-links">
+        <li><a href="/" class="nav-link active">Home</a></li>
+        <li><a href="#features" class="nav-link">Features</a></li>
+        <li><a href="#modules" class="nav-link">Modules</a></li>
+      </ul>
+      <div class="nav-actions" id="navActions">
+        <a href="/login.html" class="btn btn-outline btn-sm"><i class="fa-solid fa-right-to-bracket"></i> Login</a>
+        <a href="/register.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-rocket"></i> Get Started</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero-section">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-pill">
+          <i class="fa-solid fa-cloud"></i>
+          <span>Powered by Firebase Auth &amp; Cloud Firestore</span>
+        </div>
+        <h1 class="hero-title">
+          Manage Your Business Finances Smarter with <span class="text-gradient">Cloud-Tally</span>
+        </h1>
+        <p class="hero-desc">
+          The all-in-one cloud accounting SaaS engineered for modern Indian businesses. Double-entry ledger bookkeeping, GST sales invoicing, purchase bills, real-time inventory, and automated Balance Sheet &amp; P&amp;L reporting.
+        </p>
+        <div class="hero-cta">
+          <a href="/register.html" class="btn btn-primary btn-lg">
+            <i class="fa-solid fa-rocket"></i> Get Started Free
+          </a>
+          <a href="/login.html" class="btn btn-outline btn-lg">
+            <i class="fa-solid fa-right-to-bracket"></i> Sign In to Portal
+          </a>
+        </div>
+        <div class="hero-trust">
+          <span><i class="fa-solid fa-circle-check"></i> GST Compliant</span>
+          <span><i class="fa-solid fa-circle-check"></i> Multi-Company Ready</span>
+          <span><i class="fa-solid fa-circle-check"></i> Real-Time Firestore Sync</span>
+          <span><i class="fa-solid fa-circle-check"></i> Instant Financial Reports</span>
+        </div>
+      </div>
+
+      <div class="hero-preview">
+        <div class="preview-wrapper">
+          <div class="preview-browser-bar">
+            <div class="browser-dots">
+              <span class="browser-dot red"></span>
+              <span class="browser-dot yellow"></span>
+              <span class="browser-dot green"></span>
+            </div>
+            <div class="browser-url">
+              <i class="fa-solid fa-lock" style="color: #10B981; font-size: 11px;"></i>
+              <span>https://cloud-tally.web.app/app</span>
+            </div>
+            <span class="badge bg-primary" style="font-size: 11px; padding: 4px 8px;">Firebase Live</span>
+          </div>
+          <div class="preview-body">
+            <div class="mock-metrics">
+              <div class="mock-card">
+                <div class="card-label">Total Revenue</div>
+                <div class="card-value">₹ 2,92,640.00</div>
+                <div class="card-trend up"><i class="fa-solid fa-arrow-up"></i> +18.4% this month</div>
+              </div>
+              <div class="mock-card">
+                <div class="card-label">Purchase Expenses</div>
+                <div class="card-value">₹ 1,59,300.00</div>
+                <div class="card-trend"><i class="fa-solid fa-receipt"></i> ITC Eligible</div>
+              </div>
+              <div class="mock-card">
+                <div class="card-label">Net Operating Profit</div>
+                <div class="card-value" style="color: #10B981;">₹ 91,340.00</div>
+                <div class="card-trend up"><i class="fa-solid fa-chart-line"></i> 31.2% Margin</div>
+              </div>
+              <div class="mock-card">
+                <div class="card-label">Bank &amp; Cash Balance</div>
+                <div class="card-value" style="color: #2563EB;">₹ 5,36,330.00</div>
+                <div class="card-trend"><i class="fa-solid fa-building-columns"></i> Reconciled</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" style="padding: 64px 0; background: #fff;">
+    <div class="container">
+      <div id="modules" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px;">
+        <div class="mock-card" style="padding: 24px;">
+          <h3 style="margin-bottom: 8px; color: #0F172A;"><i class="fa-solid fa-file-invoice-dollar" style="color:#2563EB;"></i> GST Sales &amp; Purchases</h3>
+          <p style="color:#64748B; font-size:14px;">Create CGST/SGST/IGST invoices &amp; bills with automatic GSTR-1, GSTR-2, and GSTR-3B summaries.</p>
+        </div>
+        <div class="mock-card" style="padding: 24px;">
+          <h3 style="margin-bottom: 8px; color: #0F172A;"><i class="fa-solid fa-book-journal-whills" style="color:#2563EB;"></i> Ledgers &amp; Journals</h3>
+          <p style="color:#64748B; font-size:14px;">Double-entry journal vouchers, chart of accounts, and real-time P&amp;L and Balance Sheet reports.</p>
+        </div>
+        <div class="mock-card" style="padding: 24px;">
+          <h3 style="margin-bottom: 8px; color: #0F172A;"><i class="fa-solid fa-boxes-stacked" style="color:#2563EB;"></i> Inventory &amp; Parties</h3>
+          <p style="color:#64748B; font-size:14px;">Track HSN/SAC products, low-stock alerts, customer/supplier balances, and bank accounts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module">
+    import { auth, onAuthStateChanged } from "/assets/js/firebase-config.js";
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        document.getElementById("navActions").innerHTML = `
+          <a href="/app.html" class="btn btn-primary btn-sm"><i class="fa-solid fa-gauge"></i> Open Dashboard</a>
+        `;
+      }
+    });
+  </script>
+</body>
+</html>

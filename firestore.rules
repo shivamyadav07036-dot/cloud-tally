@@ -1,0 +1,299 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // This security rules file assumes the following data structures:
+    //
+    // Collection: users/{userId}
+    // Document ID: Firebase Auth UID
+    // Fields:
+    //   - full_name: string (required, 1..100 chars)
+    //   - email: string (required, valid email format, <= 254 chars)
+    //   - role: string (required, 'user' on self-create; 'admin' only via token claim; immutable on owner update)
+    //   - status: string (required, 'active' on self-create; 'active'/'inactive'; immutable on owner update)
+    //   - active_company_id: string (optional, <= 128 chars)
+    //   - created_at: timestamp | string (required, <= 64 chars if string, immutable)
+    //
+    // Collection: users/{userId}/companies/{companyId}
+    // Document ID: Auto-generated or client-assigned company ID
+    // Fields:
+    //   - name: string (required, 1..150 chars)
+    //   - gstin: string (optional, <= 20 chars)
+    //   - pan: string (optional, <= 20 chars)
+    //   - address: string (optional, <= 500 chars)
+    //   - state: string (optional, <= 100 chars)
+    //   - currency_symbol: string (optional, <= 10 chars)
+    //   - is_default: bool (optional)
+    //   - created_at: timestamp | string (optional, <= 64 chars if string, immutable)
+    //
+    // Subcollections under users/{userId}/companies/{companyId}:
+    //   - ledgers/{docId}
+    //   - parties/{docId}
+    //   - products/{docId}
+    //   - invoices/{docId}
+    //   - purchases/{docId}
+    //   - bank_accounts/{docId}
+    //   - journal_entries/{docId}
+    //   - payments/{docId}
+    //   - stock_transactions/{docId}
+    //   All strictly owner-only (request.auth.uid == userId), bounded field count (1..50),
+    //   basic type/size checks on common fields, and immutable created_at.
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (request.auth.token.role == 'admin' || request.auth.token.admin == true);
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function validStringLength(field, minLen, maxLen) {
+      return request.resource.data[field] is string &&
+        request.resource.data[field].size() >= minLen &&
+        request.resource.data[field].size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, minLen, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string &&
+         request.resource.data[field].size() >= minLen &&
+         request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalNumber(field) {
+      return !(field in request.resource.data) ||
+        request.resource.data[field] is number;
+    }
+
+    function isValidOptionalList(field, maxSize) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is list &&
+         request.resource.data[field].size() <= maxSize);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidTimestampOrDateString(val) {
+      return val is timestamp ||
+        (val is string && val.size() > 0 && val.size() <= 64);
+    }
+
+    function isCreatedAtImmutableIfPresent() {
+      return !('created_at' in resource.data) ||
+        ('created_at' in request.resource.data &&
+         request.resource.data.created_at == resource.data.created_at);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return hasOnlyAllowedFields([
+          'full_name',
+          'email',
+          'role',
+          'status',
+          'active_company_id',
+          'created_at'
+        ]) &&
+        hasRequiredFields(['full_name', 'email', 'role', 'status', 'created_at']) &&
+        validStringLength('full_name', 1, 100) &&
+        isValidEmail(data.email) &&
+        data.role in ['user', 'admin'] &&
+        data.status in ['active', 'inactive'] &&
+        isValidOptionalString('active_company_id', 0, 128) &&
+        isValidTimestampOrDateString(data.created_at);
+    }
+
+    function isValidCompany(data) {
+      return hasOnlyAllowedFields([
+          'name',
+          'gstin',
+          'pan',
+          'address',
+          'state',
+          'currency_symbol',
+          'is_default',
+          'created_at'
+        ]) &&
+        hasRequiredFields(['name']) &&
+        validStringLength('name', 1, 150) &&
+        isValidOptionalString('gstin', 0, 20) &&
+        isValidOptionalString('pan', 0, 20) &&
+        isValidOptionalString('address', 0, 500) &&
+        isValidOptionalString('state', 0, 100) &&
+        isValidOptionalString('currency_symbol', 0, 10) &&
+        (!('is_default' in data) || data.is_default is bool) &&
+        (!('created_at' in data) || isValidTimestampOrDateString(data.created_at));
+    }
+
+    function isValidAccountingDoc(data) {
+      return data is map &&
+        data.keys().size() > 0 &&
+        data.keys().size() <= 50 &&
+        (!('created_at' in data) || isValidTimestampOrDateString(data.created_at)) &&
+        (!('updated_at' in data) || isValidTimestampOrDateString(data.updated_at)) &&
+        isValidOptionalString('name', 0, 200) &&
+        isValidOptionalString('title', 0, 200) &&
+        isValidOptionalString('description', 0, 2000) &&
+        isValidOptionalString('notes', 0, 2000) &&
+        isValidOptionalString('status', 0, 50) &&
+        isValidOptionalString('type', 0, 50) &&
+        isValidOptionalString('reference', 0, 100) &&
+        isValidOptionalString('invoice_number', 0, 100) &&
+        isValidOptionalString('bill_number', 0, 100) &&
+        isValidOptionalString('account_number', 0, 50) &&
+        isValidOptionalString('ifsc', 0, 20) &&
+        isValidOptionalString('gstin', 0, 20) &&
+        isValidOptionalString('pan', 0, 20) &&
+        isValidOptionalString('email', 0, 254) &&
+        isValidOptionalString('phone', 0, 30) &&
+        isValidOptionalString('address', 0, 500) &&
+        isValidOptionalNumber('amount') &&
+        isValidOptionalNumber('total') &&
+        isValidOptionalNumber('subtotal') &&
+        isValidOptionalNumber('tax_amount') &&
+        isValidOptionalNumber('balance') &&
+        isValidOptionalNumber('opening_balance') &&
+        isValidOptionalNumber('quantity') &&
+        isValidOptionalNumber('rate') &&
+        isValidOptionalNumber('price') &&
+        isValidOptionalList('items', 100) &&
+        isValidOptionalList('lines', 100) &&
+        isValidOptionalList('entries', 100) &&
+        isValidOptionalList('tags', 20);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+
+      // Prevent self-escalation on create: owner can only self-register as 'user' and 'active'
+      allow create: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        ((request.resource.data.role == 'user' && request.resource.data.status == 'active') || isAdmin());
+
+      // Prevent privilege escalation on update: role, status, and created_at are immutable for owner
+      allow update: if isOwner(userId) &&
+        isValidUser(request.resource.data) &&
+        (areImmutableFieldsUnchanged(['role', 'status', 'created_at']) ||
+         (isAdmin() && areImmutableFieldsUnchanged(['created_at'])));
+
+      // User profile deletion is denied by default from client
+      allow delete: if false;
+
+      match /companies/{companyId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidCompany(request.resource.data);
+        allow update: if isOwner(userId) &&
+          isValidCompany(request.resource.data) &&
+          isCreatedAtImmutableIfPresent();
+        allow delete: if isOwner(userId);
+
+        match /ledgers/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /parties/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /products/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /invoices/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /purchases/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /bank_accounts/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /journal_entries/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /payments/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+
+        match /stock_transactions/{docId} {
+          allow read: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidAccountingDoc(request.resource.data);
+          allow update: if isOwner(userId) && isValidAccountingDoc(request.resource.data) && isCreatedAtImmutableIfPresent();
+          allow delete: if isOwner(userId);
+        }
+      }
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

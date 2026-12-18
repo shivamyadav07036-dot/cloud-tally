@@ -23,3 +23,26 @@ config/config.local.php
 # Dependencies
 /vendor/
 /node_modules/
+
+.env
+.env.local
+node_modules
+dist
+build
+.firebase
+*.log
+serviceAccountKey.json
+
+.env
+.env.local
+node_modules
+dist
+build
+.firebase
+*.log
+serviceAccountKey.json
+
+public/assets/js/env.js
+
+public/assets/js/env.js
+public/assets/js/firebase-config.js

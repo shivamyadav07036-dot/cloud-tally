@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account | Cloud-Tally</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    body { background: #F8FAFC; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .auth-card { background: #fff; max-width: 440px; width: 100%; border-radius: 16px; border: 1px solid #E2E8F0; box-shadow: 0 10px 25px -5px rgba(15,23,42,0.08); padding: 32px; }
+    .auth-brand { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; color: #0F172A; text-decoration: none; margin-bottom: 10px; }
+    .brand-icon { width: 38px; height: 38px; background: #2563EB; color: #fff; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 6px; }
+    .form-control { width: 100%; padding: 11px 14px; border: 1px solid #CBD5E1; border-radius: 8px; font-size: 14px; outline: none; }
+    .form-control:focus { border-color: #2563EB; box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+    .alert { padding: 12px 14px; border-radius: 8px; font-size: 13px; margin-bottom: 16px; display: none; background: #FEF2F2; color: #991B1B; border: 1px solid #FECACA; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <div style="text-align: center; margin-bottom: 24px;">
+      <a href="/" class="auth-brand">
+        <span class="brand-icon"><i class="fa-solid fa-calculator"></i></span>
+        <span>Cloud-Tally</span>
+      </a>
+      <h2 style="font-size: 20px; color: #0F172A;">Start Your Cloud Accounting</h2>
+      <p style="font-size: 13.5px; color: #64748B;">Auto-provisions demo company &amp; GST ledgers in Firestore</p>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <form id="registerForm">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="fullName" class="form-control" placeholder="Shivam Yadav" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="email" class="form-control" placeholder="you@company.com" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password (min 6 characters)</label>
+        <input type="password" id="password" class="form-control" minlength="6" placeholder="••••••••" required>
+      </div>
+      <button type="submit" id="submitBtn" class="btn btn-primary" style="width: 100%; padding: 12px; font-size: 15px;">
+        <i class="fa-solid fa-rocket"></i> Create Account &amp; Seed Demo
+      </button>
+    </form>
+
+    <div style="text-align:center; margin-top: 16px; font-size: 13px;">
+      Already have an account? <a href="/login.html" style="color:#2563EB; font-weight:600; text-decoration:none;">Sign In</a>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      auth,
+      onAuthStateChanged,
+      createUserWithEmailAndPassword,
+      updateProfile,
+      ensureUserAndSeedDemo
+    } from "/assets/js/firebase-config.js";
+
+    const alertBox = document.getElementById("alertBox");
+    onAuthStateChanged(auth, (user) => {
+      if (user) window.location.href = "/app.html";
+    });
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Creating workspace...";
+      const fullName = document.getElementById("fullName").value.trim();
+      try {
+        const cred = await createUserWithEmailAndPassword(
+          auth,
+          document.getElementById("email").value.trim(),
+          document.getElementById("password").value
+        );
+        await updateProfile(cred.user, { displayName: fullName });
+        await ensureUserAndSeedDemo(cred.user, fullName);
+        window.location.href = "/app.html";
+      } catch (err) {
+        alertBox.textContent = err.message || "Registration failed.";
+        alertBox.style.display = "block";
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-rocket"></i> Create Account &amp; Seed Demo';
+      }
+    });
+  </script>
+</body>
+</html>

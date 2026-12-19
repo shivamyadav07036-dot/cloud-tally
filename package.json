@@ -4,8 +4,8 @@
   "private": true,
   "description": "Cloud-Tally NTA-style accounting mock test portal (Firebase Auth + Firestore + Hosting)",
   "scripts": {
-    "dev": "http-server public -p 3000 -c-1 -o",
-    "start": "http-server public -p 3000 -c-1"
+    "dev": "http-server public -p 5173 -c-1 -o",
+    "start": "http-server public -p 5173 -c-1"
   },
   "devDependencies": {
     "http-server": "^14.1.1"

@@ -44,6 +44,38 @@ service cloud.firestore {
     //   All strictly owner-only (request.auth.uid == userId), bounded field count (1..50),
     //   basic type/size checks on common fields, and immutable created_at.
     //
+    // Phase 2 Collections (Mock Test Platform):
+    //
+    // Collection: mock_tests/{testId}
+    //   - Read-only for authenticated students; write-only by admin.
+    //
+    // Collection: mock_test_answers/{testId}
+    //   - Contains correct answers and explanations.
+    //   - Readable by authenticated students ONLY after users/{uid}/submitted_tests/{testId} exists.
+    //   - Write-only by admin.
+    //
+    // Subcollection: users/{userId}/attempts/{attemptId}
+    // Fields:
+    //   - testId: string (required, 1..128 chars, immutable)
+    //   - status: string (required, 'in_progress' on create; 'in_progress' | 'submitted' on update)
+    //   - startedAt: timestamp | string (required, immutable)
+    //   - answers: map (optional, <= 500 keys)
+    //   - statuses: map (optional, <= 500 keys)
+    //   - remainingSeconds: number (optional, >= 0)
+    //   - currentQuestionIndex: number (optional, >= 0)
+    //   - score: number (optional)
+    //   - correctCount: number (optional, >= 0)
+    //   - wrongCount: number (optional, >= 0)
+    //   - unansweredCount: number (optional, >= 0)
+    //   - accuracy: number (optional, 0..100)
+    //   - timeTakenSeconds: number (optional, >= 0)
+    //   - submittedAt: timestamp | string (optional)
+    //
+    // Subcollection: users/{userId}/submitted_tests/{testId}
+    // Fields:
+    //   - attemptId: string (required, 1..128 chars; must reference a submitted attempt for testId)
+    //   - submittedAt: timestamp | string (optional)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -197,6 +229,48 @@ service cloud.firestore {
         isValidOptionalList('tags', 20);
     }
 
+    function isValidAttempt(data) {
+      return data is map &&
+        data.keys().size() >= 3 &&
+        data.keys().size() <= 40 &&
+        hasRequiredFields(['testId', 'status', 'startedAt']) &&
+        validStringLength('testId', 1, 128) &&
+        data.status in ['in_progress', 'submitted'] &&
+        isValidTimestampOrDateString(data.startedAt) &&
+        (!('submittedAt' in data) || isValidTimestampOrDateString(data.submittedAt)) &&
+        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt)) &&
+        (!('answers' in data) || (data.answers is map && data.answers.keys().size() <= 500)) &&
+        (!('statuses' in data) || (data.statuses is map && data.statuses.keys().size() <= 500)) &&
+        (!('remainingSeconds' in data) || (data.remainingSeconds is number && data.remainingSeconds >= 0)) &&
+        (!('currentQuestionIndex' in data) || (data.currentQuestionIndex is number && data.currentQuestionIndex >= 0)) &&
+        isValidOptionalNumber('score') &&
+        (!('correctCount' in data) || (data.correctCount is number && data.correctCount >= 0)) &&
+        (!('wrongCount' in data) || (data.wrongCount is number && data.wrongCount >= 0)) &&
+        (!('unansweredCount' in data) || (data.unansweredCount is number && data.unansweredCount >= 0)) &&
+        (!('accuracy' in data) || (data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100)) &&
+        (!('timeTakenSeconds' in data) || (data.timeTakenSeconds is number && data.timeTakenSeconds >= 0)) &&
+        isValidOptionalString('testTitle', 0, 200) &&
+        isValidOptionalString('title', 0, 200);
+    }
+
+    function isValidSubmittedTest(data, userId, testId) {
+      return data is map &&
+        data.keys().size() >= 1 &&
+        data.keys().size() <= 10 &&
+        hasRequiredFields(['attemptId']) &&
+        validStringLength('attemptId', 1, 128) &&
+        (!('submittedAt' in data) || isValidTimestampOrDateString(data.submittedAt)) &&
+        (!('testId' in data) || data.testId == testId) &&
+        (
+          (exists(/databases/$(database)/documents/users/$(userId)/attempts/$(data.attemptId)) &&
+           get(/databases/$(database)/documents/users/$(userId)/attempts/$(data.attemptId)).data.testId == testId &&
+           get(/databases/$(database)/documents/users/$(userId)/attempts/$(data.attemptId)).data.status == 'submitted') ||
+          (existsAfter(/databases/$(database)/documents/users/$(userId)/attempts/$(data.attemptId)) &&
+           getAfter(/databases/$(database)/documents/users/$(userId)/attempts/$(data.attemptId)).data.testId == testId &&
+           getAfter(/databases/$(database)/documents/users/$(userId)/attempts/$(data.attemptId)).data.status == 'submitted')
+        );
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -289,6 +363,42 @@ service cloud.firestore {
           allow delete: if isOwner(userId);
         }
       }
+
+      // Phase 2: Student mock test attempts (strictly owner-only)
+      match /attempts/{attemptId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+          isValidAttempt(request.resource.data) &&
+          request.resource.data.status == 'in_progress';
+        allow update: if isOwner(userId) &&
+          isValidAttempt(request.resource.data) &&
+          request.resource.data.testId == resource.data.testId &&
+          request.resource.data.startedAt == resource.data.startedAt &&
+          (resource.data.status == 'in_progress' ||
+           (resource.data.status == 'submitted' && request.resource.data.status == 'submitted'));
+      }
+
+      // Phase 2: Marker proving student submitted an attempt for testId
+      match /submitted_tests/{testId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          isValidSubmittedTest(request.resource.data, userId, testId);
+        allow delete: if false;
+      }
+    }
+
+    // Phase 2: Mock tests catalog (read-only for authenticated students, write-only for admin)
+    match /mock_tests/{testId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // Phase 2: Mock test answers & explanations (locked until student submits an attempt for testId)
+    match /mock_test_answers/{testId} {
+      allow read: if isAdmin() ||
+        (isAuthenticated() &&
+         exists(/databases/$(database)/documents/users/$(request.auth.uid)/submitted_tests/$(testId)));
+      allow write: if isAdmin();
     }
 
     // Default deny all other paths

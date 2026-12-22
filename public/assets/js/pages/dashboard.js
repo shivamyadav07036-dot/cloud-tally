@@ -2,6 +2,7 @@ import { e } from "../firebase-config.js";
 import { requireAuth, renderPortalHeader } from "../services/auth-guard.js";
 import { getAllTests } from "../services/tests-service.js";
 import { getUserAttempts } from "../services/attempts-service.js";
+import { getAllWorkshops, getUserWorkshopProgressMap } from "../services/workshops-service.js";
 
 requireAuth(async (user) => {
   renderPortalHeader("portalHeader", user);
@@ -9,10 +10,13 @@ requireAuth(async (user) => {
   const studentName = user.displayName || user.email?.split("@")[0] || "Student";
 
   try {
-    const [tests, attempts] = await Promise.all([
+    const [tests, attempts, wsCatalog, wsProgressMap] = await Promise.all([
       getAllTests(),
-      getUserAttempts(user.uid)
+      getUserAttempts(user.uid),
+      getAllWorkshops(),
+      getUserWorkshopProgressMap(user.uid)
     ]);
+    const workshops = wsCatalog.workshops || [];
 
     const submitted = attempts.filter((a) => a.status === "submitted");
     const bestScore = submitted.length
@@ -64,7 +68,7 @@ requireAuth(async (user) => {
         </div>
       </section>
 
-      <section class="card">
+      <section id="mockTests" class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
           <h2 style="margin:0; font-size:18px;">Available Mock Tests</h2>
           <span style="font-size:12.5px; color:#64748B;">Select a test to read NTA instructions &amp; begin</span>
@@ -134,6 +138,69 @@ requireAuth(async (user) => {
           </div>
         </section>
       ` : ""}
+
+      <section id="practiceWorkshop" class="card">
+        <div class="workshop-section-header">
+          <div>
+            <h2><i class="fa-solid fa-graduation-cap" style="color:var(--nta-blue);"></i> Practice Workshop</h2>
+            <p class="workshop-section-subtitle">Learn Tally step by step, no timer, no marks.</p>
+          </div>
+          <span style="font-size:12.5px; color:#64748B;">Progress saves automatically to your account</span>
+        </div>
+
+        ${workshops.length === 0 ? `<div class="error-box">No practice workshops available right now. Please try again later.</div>` : `
+          <div class="tests-grid">
+            ${workshops.map((w, idx) => {
+              const prog = wsProgressMap[w.id] || null;
+              const total = Number(w.totalSteps || w.steps?.length || 0);
+              const done = Array.isArray(prog?.completedSteps) ? prog.completedSteps.length : 0;
+              const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
+              const isCompleted = prog?.status === "completed" || (total > 0 && done >= total);
+              const isStarted = Boolean(prog) && !isCompleted;
+              const diffClass = String(w.difficulty || "Beginner").toLowerCase() === "intermediate"
+                ? "difficulty-intermediate"
+                : "difficulty-beginner";
+              const btnLabel = isCompleted ? "Review Workshop" : (isStarted ? "Continue" : "Start Workshop");
+              const btnClass = isCompleted ? "btn-outline" : (isStarted ? "btn-success" : "btn-primary");
+              const btnHref = `/workshop.html?workshopId=${encodeURIComponent(w.id)}${isCompleted ? "&review=1" : ""}`;
+
+              return `
+                <div class="test-card">
+                  <div>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+                      <span class="test-badge">${e(w.tag || `Workshop ${idx + 1}`)}</span>
+                      <span class="difficulty-badge ${diffClass}">${e(w.difficulty || "Beginner")}</span>
+                    </div>
+                    <h3 style="margin:0 0 6px; font-size:17px;">${e(w.title)}</h3>
+                    <p style="margin:0; font-size:13px; color:#64748B;">${e(w.description || "")}</p>
+                  </div>
+
+                  <div class="test-meta" style="grid-template-columns: repeat(2, 1fr);">
+                    <div><span>Steps</span><strong>${total} steps</strong></div>
+                    <div><span>Est. Time</span><strong>${Number(w.estimatedMinutes || 15)} min</strong></div>
+                  </div>
+
+                  <div class="ws-progress-wrap">
+                    <div class="ws-progress-label">
+                      <span>${isCompleted ? "Completed" : (isStarted ? "In Progress" : "Not Started")}</span>
+                      <span>${done}/${total} steps done</span>
+                    </div>
+                    <div class="ws-progress-track">
+                      <div class="ws-progress-fill ${isCompleted ? "done" : ""}" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+
+                  <div style="display:flex; gap:8px;">
+                    <a href="${btnHref}" class="btn ${btnClass}" style="flex:1;">
+                      <i class="fa-solid ${isCompleted ? "fa-rotate-left" : "fa-play"}"></i> ${btnLabel}
+                    </a>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `}
+      </section>
     `;
   } catch (err) {
     root.innerHTML = `<div class="error-box">Failed to load dashboard: ${e(err.message)}</div>`;

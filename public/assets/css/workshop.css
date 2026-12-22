@@ -1,0 +1,526 @@
+/* CLOUD-TALLY: Practice Workshop Styles (reuses nta.css tokens) */
+
+.workshop-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.workshop-section-header h2 {
+  margin: 0;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.workshop-section-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #64748B;
+}
+
+.difficulty-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.difficulty-beginner {
+  background: #DCFCE7;
+  color: #166534;
+}
+.difficulty-intermediate {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.ws-progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ws-progress-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #475569;
+  font-weight: 600;
+}
+.ws-progress-track {
+  width: 100%;
+  height: 8px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.ws-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--nta-blue), var(--nta-green));
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.ws-progress-fill.done {
+  background: var(--nta-green);
+}
+
+.workshop-notice {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  margin-bottom: 14px;
+}
+
+/* Workshop Split-Screen Page */
+.ws-topbar {
+  background: var(--nta-navy);
+  color: #fff;
+  padding: 10px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  flex-wrap: wrap;
+}
+.ws-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.ws-topbar-title {
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ws-topbar-sub {
+  font-size: 11.5px;
+  color: #CBD5E1;
+}
+.ws-topbar-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 210px;
+}
+.ws-topbar-progress .ws-progress-track {
+  width: 140px;
+  background: #334155;
+}
+.ws-topbar-progress span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #38BDF8;
+  white-space: nowrap;
+}
+.ws-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ws-shell {
+  display: grid;
+  grid-template-columns: minmax(340px, 1fr) minmax(420px, 1.18fr);
+  gap: 18px;
+  max-width: 1440px;
+  margin: 18px auto;
+  padding: 0 18px 28px;
+  align-items: start;
+}
+
+/* Left Instruction Panel */
+.ws-instruction-panel {
+  background: var(--nta-surface);
+  border: 1px solid var(--nta-border);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.ws-instruction-head {
+  padding: 14px 20px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--nta-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ws-step-pill {
+  background: #DBEAFE;
+  color: #1D4ED8;
+  font-weight: 800;
+  font-size: 12px;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.ws-step-pill.done {
+  background: #DCFCE7;
+  color: #166534;
+}
+.ws-instruction-body {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ws-step-title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.35;
+  color: var(--nta-navy);
+}
+.ws-step-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #334155;
+}
+.ws-why-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-left: 4px solid var(--nta-blue);
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.55;
+}
+.ws-example-box {
+  background: #F0FDF4;
+  border: 1px solid #BBF7D0;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #14532D;
+  line-height: 1.55;
+}
+.ws-hint-box {
+  background: #FEF9C3;
+  border: 1px solid #FDE047;
+  border-radius: 8px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #854D0E;
+  line-height: 1.55;
+}
+.ws-feedback {
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 600;
+}
+.ws-feedback.success {
+  background: #DCFCE7;
+  border: 1px solid #86EFAC;
+  color: #166534;
+}
+.ws-feedback.error {
+  background: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
+}
+
+.ws-instruction-actions {
+  padding: 14px 20px;
+  background: #F8FAFC;
+  border-top: 1px solid var(--nta-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ws-action-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+.ws-step-dots {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ws-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--nta-border);
+  background: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ws-dot.current {
+  border-color: var(--nta-blue);
+  outline: 2px solid var(--nta-navy);
+  outline-offset: 1px;
+}
+.ws-dot.done {
+  background: var(--nta-green);
+  border-color: var(--nta-green);
+  color: #fff;
+}
+
+/* Right Tally Practice Area */
+.ws-tally-shell {
+  background: #FFFDF2;
+  border: 2px solid #1E3A8A;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+.ws-tally-company-bar {
+  background: #DBEAFE;
+  border-bottom: 1px solid #93C5FD;
+  padding: 9px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  color: #1E3A8A;
+}
+.ws-tally-body {
+  padding: 16px;
+  min-height: 430px;
+}
+.ws-tally-grid {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 16px;
+  align-items: start;
+}
+.ws-tally-gateway-inline {
+  border: 2px solid #2563EB;
+  background: #EFF6FF;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.ws-tally-form-card {
+  background: #FFFFFF;
+  border: 1px solid #BFDBFE;
+  border-radius: 8px;
+  padding: 16px;
+}
+.ws-tally-form-card h4 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  color: #1E3A8A;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #DBEAFE;
+  padding-bottom: 8px;
+}
+.ws-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ws-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ws-field.full {
+  grid-column: 1 / -1;
+}
+.ws-field label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+}
+.ws-field input,
+.ws-field select,
+.ws-field textarea {
+  padding: 8px 10px;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 6px;
+  font-size: 13px;
+  font-family: inherit;
+  background: #fff;
+  color: #0F172A;
+}
+.ws-field input:focus,
+.ws-field select:focus,
+.ws-field textarea:focus {
+  outline: none;
+  border-color: var(--nta-blue);
+  background: #EFF6FF;
+}
+.ws-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  font-size: 13px;
+  background: #F8FAFC;
+  cursor: pointer;
+}
+.ws-check-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--nta-blue);
+}
+.ws-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+  margin-top: 8px;
+}
+.ws-mini-table th,
+.ws-mini-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #E2E8F0;
+  text-align: left;
+}
+.ws-mini-table th {
+  background: #F1F5F9;
+  color: #475569;
+  font-weight: 700;
+}
+.ws-mini-table td.num,
+.ws-mini-table th.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.ws-tally-sandbox-bar {
+  background: #F8FAFC;
+  border-top: 1px solid #CBD5E1;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: #475569;
+}
+.ws-gst-preview {
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 6px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+  color: #1E3A8A;
+  margin-top: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  text-align: center;
+}
+.ws-gst-preview strong {
+  display: block;
+  font-size: 13.5px;
+  color: #0F172A;
+}
+
+.ws-complete-card {
+  max-width: 680px;
+  margin: 36px auto;
+  text-align: center;
+  padding: 36px 28px;
+}
+.ws-complete-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: #DCFCE7;
+  color: #16A34A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 16px;
+}
+.ws-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+.ws-summary-stat {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 12px;
+}
+.ws-summary-stat strong {
+  display: block;
+  font-size: 20px;
+  color: var(--nta-navy);
+}
+.ws-summary-stat span {
+  font-size: 12px;
+  color: #64748B;
+}
+
+.ws-tab-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ws-tab-btn {
+  padding: 6px 11px;
+  border-radius: 6px;
+  border: 1px solid #BFDBFE;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.ws-tab-btn.active {
+  background: #1D4ED8;
+  color: #fff;
+  border-color: #1D4ED8;
+}
+
+@media (max-width: 980px) {
+  .ws-shell {
+    grid-template-columns: 1fr;
+  }
+  .ws-tally-grid {
+    grid-template-columns: 1fr;
+  }
+  .ws-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .ws-gst-preview {
+    grid-template-columns: 1fr;
+  }
+  .ws-topbar-progress {
+    min-width: 0;
+  }
+}

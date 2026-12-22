@@ -76,6 +76,33 @@ service cloud.firestore {
     //   - attemptId: string (required, 1..128 chars; must reference a submitted attempt for testId)
     //   - submittedAt: timestamp | string (optional)
     //
+    // Phase 3 Collections (Cloud-Tally Practice Workshop):
+    //
+    // Collection: workshops/{workshopId}
+    //   - Read-only catalog for authenticated students; write-only by admin.
+    //
+    // Subcollection: users/{userId}/workshops/{workshopId}
+    // Fields:
+    //   - workshopId: string (optional, must match workshopId, 1..128 chars)
+    //   - currentStep: number (required, 0..100)
+    //   - completedSteps: list (required, <= 100 items)
+    //   - status: string (required, 'not_started' | 'in_progress' | 'completed')
+    //   - totalSteps: number (optional, 0..100)
+    //   - startedAt: timestamp | string (optional)
+    //   - completedAt: timestamp | string | null (optional)
+    //   - lastUpdated: timestamp | string (required)
+    //
+    // Subcollection: users/{userId}/workshop_sandbox/{sandboxId}
+    // Fields:
+    //   - company: map | null (optional, <= 20 keys)
+    //   - features: map (optional, <= 20 keys)
+    //   - groups: list (optional, <= 100 items)
+    //   - ledgers: list (optional, <= 200 items)
+    //   - vouchers: list (optional, <= 200 items)
+    //   - reportsViewed: list (optional, <= 50 items)
+    //   - createdAt: timestamp | string (optional)
+    //   - updatedAt: timestamp | string (optional)
+    //
     // ===============================================================
 
     // ===============================================================
@@ -271,6 +298,53 @@ service cloud.firestore {
         );
     }
 
+    function isValidWorkshopProgress(data, workshopId) {
+      return data is map &&
+        data.keys().size() <= 12 &&
+        hasOnlyAllowedFields([
+          'workshopId',
+          'currentStep',
+          'completedSteps',
+          'status',
+          'totalSteps',
+          'startedAt',
+          'completedAt',
+          'lastUpdated'
+        ]) &&
+        hasRequiredFields(['currentStep', 'completedSteps', 'status', 'lastUpdated']) &&
+        (!('workshopId' in data) || (data.workshopId == workshopId && validStringLength('workshopId', 1, 128))) &&
+        data.currentStep is number && data.currentStep >= 0 && data.currentStep <= 100 &&
+        data.completedSteps is list && data.completedSteps.size() <= 100 &&
+        data.status in ['not_started', 'in_progress', 'completed'] &&
+        (!('totalSteps' in data) || (data.totalSteps is number && data.totalSteps >= 0 && data.totalSteps <= 100)) &&
+        isValidTimestampOrDateString(data.lastUpdated) &&
+        (!('startedAt' in data) || isValidTimestampOrDateString(data.startedAt)) &&
+        (!('completedAt' in data) || data.completedAt == null || isValidTimestampOrDateString(data.completedAt));
+    }
+
+    function isValidWorkshopSandbox(data) {
+      return data is map &&
+        data.keys().size() <= 15 &&
+        hasOnlyAllowedFields([
+          'company',
+          'features',
+          'groups',
+          'ledgers',
+          'vouchers',
+          'reportsViewed',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        (!('company' in data) || data.company == null || (data.company is map && data.company.keys().size() <= 20)) &&
+        (!('features' in data) || (data.features is map && data.features.keys().size() <= 20)) &&
+        isValidOptionalList('groups', 100) &&
+        isValidOptionalList('ledgers', 200) &&
+        isValidOptionalList('vouchers', 200) &&
+        isValidOptionalList('reportsViewed', 50) &&
+        (!('createdAt' in data) || isValidTimestampOrDateString(data.createdAt)) &&
+        (!('updatedAt' in data) || isValidTimestampOrDateString(data.updatedAt));
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -385,6 +459,20 @@ service cloud.firestore {
           isValidSubmittedTest(request.resource.data, userId, testId);
         allow delete: if false;
       }
+
+      // Phase 3: Student practice workshop progress (strictly owner-only)
+      match /workshops/{workshopId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          isValidWorkshopProgress(request.resource.data, workshopId);
+      }
+
+      // Phase 3: Student isolated Tally practice sandbox (strictly owner-only)
+      match /workshop_sandbox/{sandboxId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) &&
+          isValidWorkshopSandbox(request.resource.data);
+      }
     }
 
     // Phase 2: Mock tests catalog (read-only for authenticated students, write-only for admin)
@@ -398,6 +486,12 @@ service cloud.firestore {
       allow read: if isAdmin() ||
         (isAuthenticated() &&
          exists(/databases/$(database)/documents/users/$(request.auth.uid)/submitted_tests/$(testId)));
+      allow write: if isAdmin();
+    }
+
+    // Phase 3: Practice workshops catalog (read-only for authenticated students, write-only for admin)
+    match /workshops/{workshopId} {
+      allow read: if isAuthenticated();
       allow write: if isAdmin();
     }
 

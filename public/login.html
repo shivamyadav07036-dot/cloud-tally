@@ -31,7 +31,7 @@
         <span>Cloud-Tally</span>
       </a>
       <h2 style="font-size: 20px; color: #0F172A;">Welcome Back</h2>
-      <p style="font-size: 13.5px; color: #64748B;">Sign in with your Firebase account</p>
+      <p style="font-size: 13.5px; color: #64748B;">Sign in to your Cloud-Tally account</p>
     </div>
 
     <div id="alertBox" class="alert"></div>
@@ -72,6 +72,24 @@
       alertBox.style.display = "block";
     }
 
+    function friendlyAuthError(err) {
+      const code = err?.code || "";
+      const map = {
+        "auth/invalid-credential": "Invalid email or password. Please check and try again.",
+        "auth/wrong-password": "Incorrect password. Please try again.",
+        "auth/user-not-found": "No account found with this email address.",
+        "auth/invalid-email": "Please enter a valid email address.",
+        "auth/user-disabled": "This account has been disabled.",
+        "auth/too-many-requests": "Too many failed attempts. Please wait a few minutes and try again.",
+        "auth/network-request-failed": "Network error. Please check your internet connection."
+      };
+      if (map[code]) return map[code];
+      return (err?.message || "Sign in failed. Please try again.")
+        .replace(/^Firebase:\s*/i, "")
+        .replace(/\s*\(auth\/[^)]+\)\.?/i, "")
+        .trim() || "Sign in failed. Please try again.";
+    }
+
     onAuthStateChanged(auth, (user) => {
       if (user) window.location.href = "/app.html";
     });
@@ -90,7 +108,7 @@
         await ensureUserAndSeedDemo(cred.user);
         window.location.href = "/app.html";
       } catch (err) {
-        showAlert(err.message || "Sign in failed.");
+        showAlert(friendlyAuthError(err));
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-right-to-bracket"></i> Sign In';
       }
@@ -104,7 +122,7 @@
         await sendPasswordResetEmail(auth, email);
         showAlert("Password reset email sent! Check your inbox.", "success");
       } catch (err) {
-        showAlert(err.message);
+        showAlert(friendlyAuthError(err));
       }
     });
   </script>

@@ -29,7 +29,7 @@
         <span>Cloud-Tally</span>
       </a>
       <h2 style="font-size: 20px; color: #0F172A;">Start Your Cloud Accounting</h2>
-      <p style="font-size: 13.5px; color: #64748B;">Auto-provisions demo company &amp; GST ledgers in Firestore</p>
+      <p style="font-size: 13.5px; color: #64748B;">Create your Cloud-Tally practice account</p>
     </div>
 
     <div id="alertBox" class="alert"></div>
@@ -87,7 +87,18 @@
         await ensureUserAndSeedDemo(cred.user, fullName);
         window.location.href = "/app.html";
       } catch (err) {
-        alertBox.textContent = err.message || "Registration failed.";
+        const code = err?.code || "";
+        const map = {
+          "auth/email-already-in-use": "An account with this email already exists. Please sign in.",
+          "auth/invalid-email": "Please enter a valid email address.",
+          "auth/weak-password": "Password must be at least 6 characters long.",
+          "auth/network-request-failed": "Network error. Please check your internet connection."
+        };
+        const msg = map[code] || (err?.message || "Registration failed.")
+          .replace(/^Firebase:\s*/i, "")
+          .replace(/\s*\(auth\/[^)]+\)\.?/i, "")
+          .trim() || "Registration failed.";
+        alertBox.textContent = msg;
         alertBox.style.display = "block";
         btn.disabled = false;
         btn.innerHTML = '<i class="fa-solid fa-rocket"></i> Create Account &amp; Seed Demo';
